@@ -1,0 +1,168 @@
+---
+title: Using the Interface
+description: Learn how to navigate and use the Natura inventory simulator GUI
+---
+
+The Natura inventory simulator provides a user-friendly graphical interface for running inventory simulations using the (t, s, S) policy. This guide walks you through the main interface components and how to use them.
+
+## Interface Overview
+
+The main window displays two sections:
+- **Input Fields**: Where you enter initial simulation parameters
+- **Results Panel**: Displays calculated metrics after running a simulation
+
+<Note>
+The interface validates numeric input automatically - only digits are accepted in the input fields.
+</Note>
+
+## Input Fields
+
+<Steps>
+
+### Enter Initial Inventory on Hand (IM1)
+
+The **"Inventario a la mano"** field represents your starting inventory level.
+
+- **Field Name**: `IM1`
+- **Label**: "Inventario a la mano" (Inventory on Hand)
+- **Type**: Numeric only (integers)
+- **Purpose**: Sets the initial inventory level (IM) at the start of simulation
+
+<Tip>
+This value represents how many units you currently have in stock before placing any orders.
+</Tip>
+
+### Enter Order Size (Q1)
+
+The **"Tamaño de la orden"** field sets your initial order quantity.
+
+- **Field Name**: `Q1`
+- **Label**: "Tamaño de la orden" (Order Size)
+- **Type**: Numeric only (integers)
+- **Purpose**: Sets the initial order quantity (Q) for the first order
+
+<Info>
+The system calculates the initial inventory plus order (IMO) automatically as: `IMO = IM + Q`
+</Info>
+
+### Click the Simular Button
+
+Once you've entered both values, click the **"Simular"** button to run the simulation.
+
+- **Button Name**: `Simular`
+- **Action**: Executes the 30-day inventory simulation
+- **Output**: Updates all result fields and opens the detailed results table
+
+</Steps>
+
+## Results Panel
+
+After clicking "Simular", the results panel displays six calculated metrics. All fields in this panel are read-only.
+
+### Tiempo del ciclo (Cycle Time)
+
+- **Field**: `tiempo`
+- **Variable**: `T_ciclo`
+- **Description**: Average time between orders in days
+- **Calculation**: `T_ciclo = Tc / n_ordenes` (total cycle time divided by number of orders)
+
+### Nº de ordenes (Number of Orders)
+
+- **Field**: `ordenes`
+- **Variable**: `N`
+- **Description**: Total number of orders placed during the 30-day simulation
+
+### Magnitud Promedio de ordenes (Average Order Magnitude)
+
+- **Field**: `M_ordenes`
+- **Variable**: `MQp`
+- **Description**: Average size of orders placed
+- **Calculation**: `MQp = sq / 30` (sum of all orders divided by 30 days)
+- **Display**: Rounded to nearest integer
+
+### Inventario promedio (Average Inventory)
+
+- **Field**: `Inv`
+- **Variable**: `I_pro`
+- **Description**: Average inventory level throughout the simulation
+- **Calculation**: `I_pro = suma / 30` (sum of daily inventory divided by 30)
+- **Display**: Rounded to one decimal place, then displayed as integer
+
+### Inventario de seguridad (Safety Stock)
+
+- **Field**: `IS`
+- **Variable**: `Is`
+- **Description**: Average safety stock level maintained
+- **Calculation**: `Is = Smano / n_ordenes` (sum of inventory at order arrival divided by number of orders)
+- **Display**: Rounded to nearest integer
+
+### Quiebras al mes (Stockouts per Month)
+
+- **Field**: `Qp`
+- **Variable**: `pro_qui`
+- **Description**: Number of days when inventory fell to zero or below
+- **Note**: This counts instances where `IM <= 0`
+- **Display**: Integer count
+
+<Note>
+A stockout (quiebra) occurs any day when inventory on hand becomes zero or negative, indicating inability to fulfill demand.
+</Note>
+
+## Detailed Results Window
+
+When you run a simulation, a second window titled **"Natura-simulacion por politica t,s,S"** opens automatically. This window displays a comprehensive day-by-day table of the simulation (see [Interpreting Results](/guide/interpreting-results) for details).
+
+## Workflow Example
+
+<Steps>
+
+### Prepare Your Initial Data
+
+Gather your starting parameters:
+- Current inventory level (e.g., 8000 units)
+- Planned initial order size (e.g., 4000 units)
+
+### Enter Values
+
+1. Type `8000` in the "Inventario a la mano" field
+2. Type `4000` in the "Tamaño de la orden" field
+
+### Run Simulation
+
+Click the **"Simular"** button
+
+### Review Results
+
+Check the results panel for:
+- How often orders are needed (cycle time)
+- How many stockouts occurred
+- Average inventory levels maintained
+
+### Analyze Detailed Data
+
+Switch to the results table window to see daily progression
+
+</Steps>
+
+<Info>
+The simulation runs for exactly 30 days using the (t, s, S) inventory policy with s = 10,000 and S = 12,000.
+</Info>
+
+## Tips for Using the Interface
+
+<Tip>
+**Start with realistic values**: Use your actual current inventory and typical order sizes for the most meaningful results.
+</Tip>
+
+<Tip>
+**Run multiple scenarios**: Try different combinations of initial inventory and order sizes to find optimal parameters.
+</Tip>
+
+<Tip>
+**Watch for stockouts**: If the "Quiebras al mes" value is high, consider increasing your initial inventory or order quantities.
+</Tip>
+
+## Next Steps
+
+- Learn about [Configuring Parameters](/guide/configuring-parameters) to understand the simulation settings
+- Read [Interpreting Results](/guide/interpreting-results) to analyze the detailed simulation output

@@ -1,0 +1,484 @@
+---
+title: Interpreting Results
+description: Understand the simulation output, metrics, and detailed results table
+---
+
+After running a simulation, the Natura inventory simulator provides comprehensive results through summary metrics and a detailed day-by-day table. This guide explains how to read, analyze, and interpret all simulation outputs.
+
+## Results Overview
+
+The simulator provides two types of output:
+
+1. **Summary Metrics Panel**: Six key performance indicators displayed in the main window
+2. **Detailed Results Table**: Day-by-day simulation data in a separate window
+
+<Info>
+Both views update simultaneously when you click "Simular". Use the summary metrics for quick assessment and the detailed table for in-depth analysis.
+</Info>
+
+## Summary Metrics
+
+These metrics appear in the "Resultados" panel of the main interface.
+
+### T_ciclo (Tiempo del ciclo / Cycle Time)
+
+**What it measures**: Average number of days between consecutive orders
+
+**Calculation**:
+```java
+// From Inventario.java:56-59
+if(PO != 0) {
+    n_ordenes++;
+    Tc += (i + Ti[i]) - i;  // Accumulate cycle times
+    T_ciclo = Tc / n_ordenes;  // Average
+}
+```
+
+**Formula**: `T_ciclo = Tc / N`
+- `Tc`: Total accumulated cycle time
+- `N`: Total number of orders placed
+
+**Interpretation**:
+- **Lower values** (e.g., 2-4 days): Frequent ordering, likely due to high demand or low inventory levels
+- **Higher values** (e.g., 8-12 days): Less frequent ordering, suggests adequate inventory buffer
+- **Use case**: Helps determine ordering frequency and resource planning
+
+<Tip>
+If T_ciclo is very short (< 3 days), consider increasing your order quantities (S level) to reduce ordering frequency and administrative costs.
+</Tip>
+
+### N (Nº de ordenes / Number of Orders)
+
+**What it measures**: Total count of orders placed during the 30-day simulation
+
+**Calculation**:
+```java
+// From Inventario.java:57
+if(PO != 0) {
+    n_ordenes++;  // Increment on each order
+}
+```
+
+**Variable**: `n_ordenes` → displayed as `N`
+
+**Interpretation**:
+- **2-4 orders**: Normal for stable demand with adequate inventory
+- **5-8 orders**: High ordering frequency, may indicate undersized orders or high demand
+- **0-1 orders**: Rare; suggests very high initial inventory or system issue
+
+<Note>
+The initial order (Q from the interface) is counted separately. N represents additional orders triggered by the (t, s, S) policy during simulation.
+</Note>
+
+### MQp (Magnitud Promedio de ordenes / Average Order Magnitude)
+
+**What it measures**: Average size of all orders placed during simulation
+
+**Calculation**:
+```java
+// From Inventario.java:74, 76
+sq += P[i];  // Accumulate all orders
+MQp = sq / 30;  // Average over 30 days
+```
+
+**Formula**: `MQp = sq / 30`
+- `sq`: Sum of all order quantities (including zeros on non-order days)
+- Divided by 30 days (not by number of orders)
+
+**Display**: Rounded to nearest integer
+
+**Interpretation**:
+- **High values** (e.g., 1,000-2,000): Large orders, possibly driven by the S-s gap (12,000 - 10,000 = 2,000)
+- **Low values** (e.g., 200-500): Small orders or few ordering events
+- **Use case**: Indicates typical order size for capacity and budgeting planning
+
+<Info>
+MQp is calculated per day, not per order. If you place 3 orders totaling 6,000 units over 30 days, MQp = 6,000/30 = 200.
+</Info>
+
+### I_pro (Inventario promedio / Average Inventory)
+
+**What it measures**: Mean inventory on hand throughout the simulation period
+
+**Calculation**:
+```java
+// From Inventario.java:73, 77
+suma += Mano[i];  // Accumulate daily IM values
+I_pro = suma / 30;  // Average
+I_pro = Math.rint(I_pro * 10) / 10;  // Round to 1 decimal
+Ipro = (int) I_pro;  // Convert to integer for display
+```
+
+**Formula**: `I_pro = Σ(Mano[i]) / 30`
+- Sum all daily inventory on hand values
+- Divide by 30 days
+
+**Display**: Rounded to one decimal place, then converted to integer
+
+**Interpretation**:
+- **6,000-8,000 units**: Healthy average inventory maintaining service levels
+- **3,000-5,000 units**: Lower inventory, watch for stockouts
+- **> 10,000 units**: High inventory, possible overordering
+- **Use case**: Estimates carrying costs and working capital requirements
+
+<Tip>
+Multiply I_pro by your unit holding cost to estimate monthly inventory carrying costs.
+</Tip>
+
+### Is (Inventario de seguridad / Safety Stock)
+
+**What it measures**: Average inventory level immediately after orders arrive
+
+**Calculation**:
+```java
+// From Inventario.java:61-63, 79
+if(LLO != 0) {
+    Smano += IM;  // Sum inventory when orders arrive
+}
+Is = Smano / n_ordenes;  // Average over order arrivals
+```
+
+**Formula**: `Is = Smano / N`
+- `Smano`: Sum of IM values on days when orders arrived
+- `N`: Number of orders placed
+
+**Display**: Rounded to nearest integer
+
+**Interpretation**:
+- **High values** (e.g., 8,000-10,000): Good safety buffer, low stockout risk
+- **Low values** (e.g., 2,000-4,000): Thin safety margin, potential service issues
+- **Negative values**: Stockouts occurring even after order arrivals
+- **Use case**: Indicates buffer inventory protecting against demand variability
+
+<Note>
+Is measures inventory *after* orders arrive but *after* that day's demand is subtracted. It's not the traditional safety stock formula but rather observed inventory at replenishment points.
+</Note>
+
+### pro_qui (Quiebras al mes / Stockouts per Month)
+
+**What it measures**: Number of days when inventory on hand was zero or negative
+
+**Calculation**:
+```java
+// From Inventario.java:64-66, 78
+if(IM <= 0) {
+    quiebras++;  // Count stockout days
+}
+pro_qui = quiebras;
+```
+
+**Variable**: `quiebras` → displayed as `pro_qui`
+
+**Display**: Integer count
+
+**Interpretation**:
+- **0 stockouts**: Excellent - all demand met
+- **1-2 stockouts**: Acceptable for most operations
+- **3-5 stockouts**: Concerning - review inventory policies
+- **> 5 stockouts**: Critical - immediate policy adjustment needed
+- **Service level**: Approximate service level = (30 - pro_qui) / 30 × 100%
+
+<Info>
+A stockout (quiebra) means demand could not be fully satisfied from available inventory on that day. This impacts customer satisfaction and may represent lost sales.
+</Info>
+
+<Tip>
+If pro_qui is high, consider:
+- Increasing the s parameter (reorder point)
+- Increasing the S parameter (order-up-to level)
+- Increasing initial IM and Q values
+</Tip>
+
+## Detailed Results Table
+
+The results window displays a table with 31 rows (days 0-30) and 6 columns.
+
+### Table Structure
+
+```java
+// From Resultados.java:30
+String col[] = {"Dias", "Demanda", "IM", "IMO", "LLO", "PO"};
+```
+
+**Location**: Separate window titled "Natura-simulacion por politica t,s,S"
+
+**Dimensions**: 
+- **Rows**: 31 (day 0 through day 30)
+- **Columns**: 6 data columns
+
+### Column Definitions
+
+#### Dias (Days)
+
+- **Variable**: `dia[i]`
+- **Type**: Integer
+- **Range**: 0 to 30
+- **Description**: Day number in simulation
+- **Note**: Day 0 represents initial conditions
+
+#### Demanda (Demand)
+
+- **Variable**: `Dem[i]` or `D[i]`
+- **Type**: Integer
+- **Description**: Customer demand for that day
+- **Generation**: Random via `demanda` class
+- **Application**: Subtracted from IM and IMO each day
+
+```java
+// From Resultados.java:12
+int[] D = I.obtenervectorDem();
+```
+
+<Note>
+Day 0 typically shows zero demand (initial state). Actual demand starts from day 1.
+</Note>
+
+#### IM (Inventario a la Mano / Inventory on Hand)
+
+- **Variable**: `Mano[i]` or `IM[i]`
+- **Type**: Integer
+- **Description**: Physical inventory in stock at end of day
+- **Calculation**: Previous IM - Demand + Arrivals
+- **Can be negative**: Yes (indicates stockout)
+
+```java
+// From Inventario.java:24
+IM = IM - dem;  // Subtract demand
+IM = IM + LLO;  // Add arrivals if any
+```
+
+**Interpretation**:
+- **Positive values**: Inventory available
+- **Zero**: Exactly depleted
+- **Negative values**: Stockout - demand exceeded supply
+
+#### IMO (Inventario a la Mano y Orden / Inventory Position)
+
+- **Variable**: `Manoyorden[i]` or `IMO[i]`
+- **Type**: Integer  
+- **Description**: Inventory position (on-hand plus on-order)
+- **Calculation**: IM + pending orders
+- **Purpose**: Used to trigger reordering decisions
+
+```java
+// From Inventario.java:25
+IMO = IMO - dem;  // Subtract demand
+IMO = IMO + LLO;  // Add arrivals
+// Check reorder condition
+if(IMO <= s) { ... }  // Compare to reorder point
+```
+
+<Info>
+IMO should always be ≥ IM. The difference represents orders in transit. When an order is placed, IMO increases immediately, but IM increases only when the order arrives.
+</Info>
+
+#### LLO (Llegada de Orden / Order Arrival)
+
+- **Variable**: `llega[i]` or `LLO`  
+- **Type**: Integer
+- **Description**: Quantity of inventory arriving this day
+- **Values**: Either 0 (no arrival) or Q (order arrives)
+- **Timing**: When countdown timer `t` reaches 0
+
+```java
+// From Inventario.java:27-29
+if(t == 0) {
+    LLO = Q;  // Order arrives
+    IM = IM + LLO;
+    IMO = IMO + LLO;
+}
+```
+
+**Interpretation**:
+- **0**: No orders arrived today
+- **Positive value**: An order of that size was received
+
+<Tip>
+Trace LLO values to see when your orders actually arrived. Compare to when they were placed (PO column) to understand lead times.
+</Tip>
+
+#### PO (Pedido de Orden / Order Placed)
+
+- **Variable**: `P[i]` or `PO`
+- **Type**: Integer
+- **Description**: Order quantity placed this day
+- **Values**: Either 0 (no order placed) or calculated Q
+- **Trigger**: When `IMO <= s` at review point
+
+```java
+// From Inventario.java:31-32, 47-48
+if(IMO <= s) {
+    Q = S - IMO;  // Calculate order size
+    PO = Q;       // Record order
+}
+```
+
+**Interpretation**:
+- **0**: No order placed today
+- **Positive value**: Order of that size was placed (will arrive in t days)
+
+<Note>
+The order quantity PO is calculated to bring IMO up to S. So PO = S - IMO at the time of ordering.
+</Note>
+
+## Reading the Table
+
+<Steps>
+
+### Locate Day 0 (Initial State)
+
+First row shows starting conditions:
+- **Dias**: 0
+- **Demanda**: 0 (no demand before simulation starts)
+- **IM**: Your input value from IM1
+- **IMO**: IM + Q (your initial inventory position)
+- **LLO**: 0
+- **PO**: Your input Q (initial pending order)
+
+### Follow Daily Progression
+
+For each subsequent day:
+1. Check **Demanda** - how much was requested
+2. See **IM** decrease by demand amount (and increase by any LLO)
+3. Monitor **IMO** - watch for when it drops below 10,000 (reorder point)
+4. Look for **LLO** - when pending orders arrive
+5. Check **PO** - when new orders are triggered
+
+### Identify Critical Events
+
+Key patterns to spot:
+- **Stockouts**: IM goes to 0 or negative
+- **Order placements**: Non-zero PO values
+- **Order arrivals**: Non-zero LLO values
+- **Reorder triggers**: PO appears when IMO drops near/below 10,000
+
+### Calculate Lead Times
+
+Find a PO value, note the day. Find the corresponding LLO value in a later row. The difference is the lead time.
+
+Example:
+- Day 5: PO = 2,500
+- Day 8: LLO = 2,500  
+- Lead time = 8 - 5 = 3 days
+
+</Steps>
+
+## Example Interpretation
+
+Let's interpret a sample row:
+
+| Dias | Demanda | IM | IMO | LLO | PO |
+|------|---------|-----|------|-----|----|
+| 12 | 850 | 7,150 | 9,650 | 0 | 2,350 |
+
+**What happened on Day 12:**
+
+1. **Demand**: 850 units were requested
+2. **IM = 7,150**: After satisfying demand, 7,150 units remain in stock
+3. **IMO = 9,650**: Inventory position (on-hand + on-order) is 9,650
+4. **LLO = 0**: No orders arrived today
+5. **PO = 2,350**: A new order for 2,350 units was placed
+
+**Analysis**:
+- IMO (9,650) fell below s (10,000), triggering a reorder
+- Order quantity: PO = S - IMO = 12,000 - 9,650 = 2,350
+- This order will arrive in t days (randomly determined)
+- When it arrives, both IM and IMO will increase by 2,350
+
+<Info>
+Notice that IMO (9,650) = IM (7,150) + pending orders (2,500). This means there was already a 2,500-unit order in transit when the new 2,350-unit order was placed.
+</Info>
+
+## Performance Analysis Checklist
+
+Use this checklist to evaluate simulation results:
+
+### Service Level
+- [ ] Check **pro_qui** (stockouts) - should be 0-2 for good service
+- [ ] Scan IM column for negative values
+- [ ] Calculate service level: (30 - stockouts) / 30
+
+### Inventory Efficiency
+- [ ] Review **I_pro** (average inventory) - is it excessive?
+- [ ] Check **Is** (safety stock) - adequate buffer?
+- [ ] Look for long periods of very high IM (over-stocking)
+
+### Ordering Pattern  
+- [ ] Count orders in PO column - matches **N**?
+- [ ] Review **T_ciclo** - appropriate ordering frequency?
+- [ ] Check **MQp** - reasonable order sizes?
+- [ ] Verify lead times by matching PO to LLO
+
+### Policy Effectiveness
+- [ ] Does IMO reliably stay above s except when ordering?
+- [ ] Are orders bringing IMO back close to S?
+- [ ] Are there emergency reorders (very frequent ordering)?
+
+<Tip>
+Export or screenshot the results table for deeper analysis in spreadsheet tools. Calculate additional metrics like:
+- Fill rate: (Total demand - lost sales) / Total demand
+- Inventory turnover: Total demand / Average inventory
+- Order fill accuracy: Orders arriving on time
+</Tip>
+
+## Common Patterns and What They Mean
+
+### Pattern 1: Frequent Small Orders
+
+**Observation**: N > 8, MQp < 500, T_ciclo < 3 days
+
+**Meaning**: Inventory levels too low, system in reactive mode
+
+**Action**: Increase s or S parameters
+
+### Pattern 2: High Average Inventory, Few Orders
+
+**Observation**: I_pro > 9,000, N < 3, pro_qui = 0
+
+**Meaning**: Over-stocked, excellent service but high carrying costs
+
+**Action**: Consider reducing S or initial IM/Q
+
+### Pattern 3: Persistent Stockouts
+
+**Observation**: pro_qui > 5, negative IM values common
+
+**Meaning**: Insufficient inventory, poor service level
+
+**Action**: Increase s, S, and initial inventory levels
+
+### Pattern 4: Irregular Ordering
+
+**Observation**: Large gaps between PO values, variable order sizes
+
+**Meaning**: Demand variability or lead time uncertainty
+
+**Action**: Normal for stochastic demand; consider increasing s for buffer
+
+<Note>
+Since demand and lead times are random, each simulation run produces different results. Run multiple simulations with the same parameters to understand the range of possible outcomes.
+</Note>
+
+## Advanced Analysis Tips
+
+<Tip>
+**Track IMO vs s visually**: Plot IMO values over time with a horizontal line at 10,000. Every time IMO crosses below this line, an order should appear in PO.
+</Tip>
+
+<Tip>
+**Calculate actual vs theoretical cycle time**: Theoretical = average lead time + time to deplete inventory from S to s. Compare to T_ciclo.
+</Tip>
+
+<Tip>
+**Identify worst-case days**: Find the minimum IM value. This is your closest call to stockout (if positive) or worst stockout (if negative).
+</Tip>
+
+<Tip>
+**Measure safety stock effectiveness**: Compare Is (observed safety stock) to minimum IM values. Large gap suggests safety stock is not sufficient.
+</Tip>
+
+## Next Steps
+
+- Return to [Using the Interface](/guide/using-the-interface) to run new simulations
+- Review [Configuring Parameters](/guide/configuring-parameters) to adjust policy settings
+- Run multiple scenarios to optimize your inventory policy

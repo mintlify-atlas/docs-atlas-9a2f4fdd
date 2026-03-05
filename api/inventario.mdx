@@ -1,0 +1,368 @@
+---
+title: 'Inventario'
+description: 'Core inventory simulation class that manages stock levels, orders, and demand over a 30-day period'
+---
+
+## Overview
+
+The `Inventario` class is the main simulator that models inventory management using an (s, S) ordering policy. It simulates 30 days of operations, tracking inventory levels, demand, orders, and stockouts.
+
+## Constructor
+
+### Inventario
+
+```java
+public Inventario(double IM, double IMO, double Q)
+```
+
+Initializes and runs a complete 30-day inventory simulation.
+
+<ParamField path="IM" type="double" required>
+  Initial inventory on hand (Inventario en Mano)
+</ParamField>
+
+<ParamField path="IMO" type="double" required>
+  Initial inventory position including outstanding orders (Inventario en Mano y Orden)
+</ParamField>
+
+<ParamField path="Q" type="double" required>
+  Initial order quantity
+</ParamField>
+
+#### Implementation Details
+
+The constructor performs the complete simulation:
+
+```java
+public Inventario(double IM, double IMO, double Q) {
+    Mano[0]=(int)IM;
+    Manoyorden[0]=(int)IMO;
+    P[0]=(int)Q;
+    Ti[0]=t;
+    for(i=1;i<=30;i++){
+        demanda D=new demanda();
+        entrega T=new entrega();                      
+        t=t-1;
+        dem=D.obtenerD(); 
+        IM=IM-dem;
+        IMO=IMO-dem;
+        if(t==0){
+            LLO=Q;
+            IM=IM+LLO;
+            IMO=IMO+LLO;
+            if(IMO<=s){
+                Q=S-IMO;
+                PO=Q;
+                t=T.obtenert();
+                Ti[i]=t;
+            }
+            else{
+                Q=0;
+            }
+        }else if(t>0){
+            LLO=0;
+            PO=0;
+        }
+        else{
+            t=0;
+            LLO=0;
+            if(IMO<=s){
+                Q=S-IMO;
+                PO=Q;
+                t=T.obtenert();
+                Ti[i]=t;
+            }
+            else{
+                Q=0;
+            }
+        }
+        // ... statistics tracking
+    }
+}
+```
+
+**Simulation Logic:**
+- Uses (s, S) policy: reorder point s = 10,000 units, order-up-to level S = 12,000 units
+- Generates daily demand and processes deliveries
+- Tracks stockouts, order cycles, and inventory metrics
+
+## Methods
+
+### Performance Metrics
+
+#### obtenerT_ciclo
+
+```java
+public double obtenerT_ciclo()
+```
+
+Returns the average cycle time between orders.
+
+<ResponseField name="T_ciclo" type="double">
+  Average time (in days) between consecutive orders placed during the simulation
+</ResponseField>
+
+**Implementation:**
+```java
+public double obtenerT_ciclo() {
+    return T_ciclo;
+}
+```
+
+#### obtenerN
+
+```java
+public int obtenerN()
+```
+
+Returns the total number of orders placed during the 30-day simulation.
+
+<ResponseField name="n_ordenes" type="int">
+  Total count of orders placed
+</ResponseField>
+
+**Implementation:**
+```java
+public int obtenerN() {
+    return n_ordenes;
+}
+```
+
+#### obtenerMqp
+
+```java
+public double obtenerMqp()
+```
+
+Returns the average order quantity (Mean Quantity Purchased).
+
+<ResponseField name="MQp" type="double">
+  Average size of orders placed across all orders (total ordered / 30 days)
+</ResponseField>
+
+**Implementation:**
+```java
+public double obtenerMqp() {
+    return MQp;
+}
+```
+
+#### obtenerI_pro
+
+```java
+public double obtenerI_pro()
+```
+
+Returns the average inventory on hand (Inventario Promedio).
+
+<ResponseField name="I_pro" type="double">
+  Average daily inventory level across the 30-day simulation period
+</ResponseField>
+
+**Implementation:**
+```java
+public double obtenerI_pro() {
+    return I_pro;
+}
+```
+
+#### obtenerIs
+
+```java
+public double obtenerIs()
+```
+
+Returns the average inventory level immediately after receiving an order.
+
+<ResponseField name="Is" type="double">
+  Average inventory on hand right after deliveries arrive (sum of post-delivery inventory / number of orders)
+</ResponseField>
+
+**Implementation:**
+```java
+public double obtenerIs() {
+    return Is;
+}
+```
+
+#### obtenerpro_qui
+
+```java
+public double obtenerpro_qui()
+```
+
+Returns the total number of stockout days (quiebras).
+
+<ResponseField name="pro_qui" type="double">
+  Count of days where inventory on hand fell to zero or below (stockout events)
+</ResponseField>
+
+**Implementation:**
+```java
+public double obtenerpro_qui() {
+    return pro_qui;
+}
+```
+
+### Time Series Data
+
+#### obtenervectordia
+
+```java
+public int[] obtenervectordia()
+```
+
+Returns an array of day numbers for the simulation period.
+
+<ResponseField name="dia" type="int[]">
+  Array containing day numbers [1, 2, 3, ..., 30]
+</ResponseField>
+
+**Implementation:**
+```java
+public int[] obtenervectordia() {
+    return dia;
+}
+```
+
+#### obtenervectorDem
+
+```java
+public int[] obtenervectorDem()
+```
+
+Returns the daily demand values for each day of the simulation.
+
+<ResponseField name="Dem" type="int[]">
+  Array of 31 integers containing the demand realized on each day
+</ResponseField>
+
+**Implementation:**
+```java
+public int[] obtenervectorDem() {
+    return Dem;
+}
+```
+
+#### obtenervectormano
+
+```java
+public int[] obtenervectormano()
+```
+
+Returns the inventory on hand at the end of each day.
+
+<ResponseField name="Mano" type="int[]">
+  Array of 31 integers containing physical inventory levels (Inventario en Mano)
+</ResponseField>
+
+**Implementation:**
+```java
+public int[] obtenervectormano() {
+    return Mano;
+}
+```
+
+#### obtenervectorManoyorden
+
+```java
+public int[] obtenervectorManoyorden()
+```
+
+Returns the inventory position (on hand + on order) at the end of each day.
+
+<ResponseField name="Manoyorden" type="int[]">
+  Array of 31 integers containing inventory position (Inventario en Mano y Orden)
+</ResponseField>
+
+**Implementation:**
+```java
+public int[] obtenervectorManoyorden() {
+    return Manoyorden;
+}
+```
+
+#### obtenervectorllega
+
+```java
+public int[] obtenervectorllega()
+```
+
+Returns the quantity that arrived (was delivered) on each day.
+
+<ResponseField name="llega" type="int[]">
+  Array of 31 integers containing delivery quantities received each day (0 if no delivery)
+</ResponseField>
+
+**Implementation:**
+```java
+public int[] obtenervectorllega() {
+    return llega;
+}
+```
+
+#### obtenervectorP
+
+```java
+public int[] obtenervectorP()
+```
+
+Returns the order quantities placed on each day.
+
+<ResponseField name="P" type="int[]">
+  Array of 31 integers containing the quantity ordered each day (0 if no order placed)
+</ResponseField>
+
+**Implementation:**
+```java
+public int[] obtenervectorP() {
+    return P;
+}
+```
+
+## Constants
+
+The class uses the following inventory policy parameters:
+
+- **s (reorder point):** 10,000 units - when inventory position falls at or below this level, place an order
+- **S (order-up-to level):** 12,000 units - order enough to bring inventory position up to this level
+
+## Example Usage
+
+```java
+// Initialize simulation with 15,000 units on hand, 
+// 15,000 inventory position, and initial order of 5,000
+Inventario sim = new Inventario(15000, 15000, 5000);
+
+// Get performance metrics
+double avgCycleTime = sim.obtenerT_ciclo();
+int totalOrders = sim.obtenerN();
+double avgInventory = sim.obtenerI_pro();
+double stockouts = sim.obtenerpro_qui();
+
+System.out.println("Average cycle time: " + avgCycleTime + " days");
+System.out.println("Total orders: " + totalOrders);
+System.out.println("Average inventory: " + avgInventory + " units");
+System.out.println("Stockout days: " + stockouts);
+
+// Get time series data for analysis
+int[] days = sim.obtenervectordia();
+int[] demand = sim.obtenervectorDem();
+int[] inventory = sim.obtenervectormano();
+int[] orders = sim.obtenervectorP();
+
+// Analyze daily operations
+for (int i = 1; i <= 30; i++) {
+    System.out.println("Day " + days[i] + ": Demand=" + demand[i] + 
+                       ", Inventory=" + inventory[i] + 
+                       ", Ordered=" + orders[i]);
+}
+```
+
+## Notes
+
+- The simulation always runs for exactly 30 days
+- Demand is randomly generated each day using the `demanda` class
+- Lead times are stochastic, generated by the `entrega` class
+- Negative inventory values indicate backorders/stockouts
+- All arrays are sized for 31 elements (index 0-30), with day 0 containing initial conditions

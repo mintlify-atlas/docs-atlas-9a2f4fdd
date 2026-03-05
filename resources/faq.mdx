@@ -1,0 +1,306 @@
+---
+title: Frequently Asked Questions
+description: Common questions about the Natura inventory simulator
+---
+
+Find answers to common questions about using and understanding the Natura inventory simulator.
+
+## General Questions
+
+<AccordionGroup>
+  <Accordion title="What is the (s,S,t) inventory policy?">
+    The **(s,S,t) policy** is a periodic review inventory control strategy with three parameters:
+    
+    - **s (reorder point)**: The inventory level threshold that triggers a new order. When inventory on hand plus inventory on order falls to or below this level, place an order.
+    - **S (order-up-to level)**: The target inventory level. Order quantity is calculated as: Q = S - (inventory on hand + inventory on order).
+    - **t (lead time)**: The time delay (in days) between placing an order and receiving it.
+    
+    This policy is particularly effective for businesses with variable demand and fixed lead times.
+  </Accordion>
+
+  <Accordion title="How long does the simulation run?">
+    The Natura simulator runs for **30 days** by default. This period is hardcoded in the `Inventario.java` file:
+    
+    ```java
+    for(i=1;i<=30;i++){
+        // Simulation logic
+    }
+    ```
+    
+    To change the simulation length, modify this loop condition and adjust the array sizes accordingly:
+    
+    ```java
+    int dia[]=new int[31];  // Change to desired length + 1
+    ```
+  </Accordion>
+
+  <Accordion title="What Java version is required?">
+    Natura requires **Java Runtime Environment (JRE)** to run the compiled JAR file. The code is compatible with Java 8 and later versions. To check your Java version:
+    
+    ```bash
+    java -version
+    ```
+    
+    If you don't have Java installed, download it from [Oracle](https://www.oracle.com/java/technologies/downloads/) or use OpenJDK.
+  </Accordion>
+
+  <Accordion title="Can I customize the demand distribution?">
+    Yes! The demand is generated in the `demanda.java` class:
+    
+    ```java
+    Na = Ri.nextDouble();  // Random number between 0 and 1
+    D = (40000 * Na) + 10000;  // Uniform distribution: 10,000-50,000
+    ```
+    
+    You can modify this to implement:
+    - **Normal distribution**: Use `Ri.nextGaussian()` for normally distributed demand
+    - **Different ranges**: Adjust the formula coefficients
+    - **Seasonal patterns**: Add time-based multipliers
+    - **Historical data**: Read demand from a file instead of generating randomly
+  </Accordion>
+</AccordionGroup>
+
+## Parameters and Configuration
+
+<AccordionGroup>
+  <Accordion title="What do the input parameters mean?">
+    When creating an `Inventario` object, you provide three parameters:
+    
+    ```java
+    Inventario inv = new Inventario(IM, IMO, Q);
+    ```
+    
+    - **IM**: Initial inventory on hand (physical stock available)
+    - **IMO**: Initial inventory on hand plus inventory on order (total inventory position)
+    - **Q**: Initial order quantity arriving (if any order is in transit)
+    
+    For most simulations, set `IM = IMO` and `Q = 0` to start with no orders in transit.
+  </Accordion>
+
+  <Accordion title="How do I set the s and S values?">
+    The reorder point (s) and order-up-to level (S) are currently hardcoded in `Inventario.java`:
+    
+    ```java
+    double dem,s=10000,S=12000,LLO=0,PO=0;
+    ```
+    
+    To change them:
+    1. Open `src/main/java/com/Natura/Inventario.java`
+    2. Modify the values on line 13
+    3. Recompile the code
+    
+    **Guideline for choosing values:**
+    - **s** should be ≥ (average daily demand × lead time) to avoid stockouts during replenishment
+    - **S** should be ≥ s + (average daily demand × review period) + safety stock
+    - The difference (S - s) determines order quantities
+  </Accordion>
+
+  <Accordion title="What is the lead time (t) and how does it work?">
+    The lead time (t) is initialized to **2 days** by default:
+    
+    ```java
+    int t=2,i=0,k=0,n_ordenes=0,quiebras=0,Tc=0,sq=0,Smano=0;
+    ```
+    
+    The simulation decrements t each day. When t reaches 0, the order arrives:
+    - Inventory is replenished with the order quantity
+    - The system checks if a new order should be placed
+    - If a new order is placed, t is reset based on the `entrega` class (delivery time)
+    
+    The lead time can vary if the `entrega.obtenert()` method returns different values.
+  </Accordion>
+
+  <Accordion title="Can I change the initial inventory levels?">
+    Yes, modify the parameters when creating the `Inventario` object. For example:
+    
+    ```java
+    // Low initial inventory
+    Inventario inv1 = new Inventario(5000, 5000, 0);
+    
+    // High initial inventory
+    Inventario inv2 = new Inventario(75000, 75000, 0);
+    
+    // With an order in transit
+    Inventario inv3 = new Inventario(30000, 40000, 10000);
+    ```
+    
+    The third parameter (Q) represents an order that will arrive when the lead time counter reaches 0.
+  </Accordion>
+</AccordionGroup>
+
+## Understanding Results
+
+<AccordionGroup>
+  <Accordion title="What do the output metrics mean?">
+    The simulator provides several key performance indicators:
+    
+    | Metric | Method | Description |
+    |--------|--------|-------------|
+    | **T_ciclo** | `obtenerT_ciclo()` | Average cycle time between orders (days) |
+    | **n_ordenes** | `obtenerN()` | Total number of orders placed during simulation |
+    | **MQp** | `obtenerMqp()` | Average order quantity per day |
+    | **I_pro** | `obtenerI_pro()` | Average inventory on hand across all days |
+    | **Is** | `obtenerIs()` | Average inventory level at order receipt |
+    | **pro_qui** | `obtenerpro_qui()` | Number of stockout days (when inventory ≤ 0) |
+    
+    These metrics help evaluate the effectiveness of your inventory policy.
+  </Accordion>
+
+  <Accordion title="What is a 'quiebra' (stockout)?">
+    A **quiebra** or stockout occurs when inventory on hand (IM) falls to or below zero:
+    
+    ```java
+    if(IM<=0){
+        quiebras++;
+    }
+    ```
+    
+    The `pro_qui` metric counts the total number of days with stockouts during the 30-day simulation. This is a critical service level metric:
+    - **0 stockouts**: Perfect service (but potentially high inventory costs)
+    - **1-5 stockouts**: Good service level (~83-97%)
+    - **10+ stockouts**: Poor service level (&lt;67%)
+  </Accordion>
+
+  <Accordion title="How do I interpret the average inventory (I_pro)?">
+    The average inventory (I_pro) represents the mean inventory on hand across all 30 days:
+    
+    ```java
+    suma+=Mano[i];  // Sum inventory each day
+    I_pro=suma/30;  // Calculate average
+    ```
+    
+    **Interpreting the value:**
+    - **Too high**: Excess capital tied up in inventory, high holding costs
+    - **Too low**: Frequent stockouts, poor service level
+    - **Optimal**: Balances holding costs with stockout costs for your business
+    
+    Compare I_pro with your average daily demand (30,000 for default settings) to assess your inventory turn rate.
+  </Accordion>
+
+  <Accordion title="What does 'Inventory on hand + on order' (IMO) represent?">
+    **IMO (Inventory on hand plus on order)** is your total inventory position:
+    
+    ```java
+    IMO = Physical inventory + Orders in transit
+    ```
+    
+    This is the critical metric for reorder decisions:
+    - The system checks `if(IMO<=s)` to determine when to place orders
+    - Prevents over-ordering by accounting for inventory already on the way
+    - More conservative than only tracking physical inventory
+    
+    In the simulation, both IM and IMO are reduced by demand each day, but only IMO is used for reorder decisions.
+  </Accordion>
+
+  <Accordion title="Why do I get negative inventory values?">
+    Negative inventory indicates **backorders** or **unmet demand**:
+    
+    ```java
+    IM=IM-dem;  // Can go negative if demand > inventory
+    ```
+    
+    This occurs when:
+    - Daily demand exceeds available inventory
+    - The (s,S) levels are set too low for the demand pattern
+    - Lead time is too long relative to demand variability
+    
+    **Solutions:**
+    - Increase the reorder point (s)
+    - Increase the order-up-to level (S)
+    - Increase initial inventory
+    - Reduce lead time if possible
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="The simulation shows too many stockouts. What should I do?">
+    If you're experiencing frequent stockouts:
+    
+    <Steps>
+      <Step title="Calculate your average demand">
+        With the default demand model: Average = (10,000 + 50,000) / 2 = 30,000 units/day
+      </Step>
+      
+      <Step title="Set s based on lead time demand">
+        s ≥ average demand × lead time
+        
+        For 2-day lead time: s ≥ 30,000 × 2 = 60,000 (but default is only 10,000!)
+      </Step>
+      
+      <Step title="Add safety stock">
+        Account for demand variability: s = lead time demand + safety stock
+        
+        Example: s = 60,000 + 20,000 = 80,000
+      </Step>
+      
+      <Step title="Set S appropriately">
+        S should be significantly higher than s to handle demand between orders
+        
+        Example: S = 120,000 (enough for ~4 days of average demand)
+      </Step>
+    </Steps>
+  </Accordion>
+
+  <Accordion title="How do I export simulation results to a file?">
+    The current implementation doesn't include file export functionality. To add it:
+    
+    ```java
+    import java.io.*;
+    
+    // In your main class
+    public void exportResults(Inventario inv, String filename) throws IOException {
+        PrintWriter writer = new PrintWriter(new FileWriter(filename));
+        
+        // Write header
+        writer.println("Day,Demand,OnHand,OnHandPlusOrder,Arrives,OrderPlaced");
+        
+        // Write daily data
+        int[] dias = inv.obtenervectordia();
+        int[] demandas = inv.obtenervectorDem();
+        int[] mano = inv.obtenervectormano();
+        int[] manoyorden = inv.obtenervectorManoyorden();
+        int[] llega = inv.obtenervectorllega();
+        int[] pedidos = inv.obtenervectorP();
+        
+        for(int i = 1; i <= 30; i++) {
+            writer.printf("%d,%d,%d,%d,%d,%d%n",
+                dias[i], demandas[i], mano[i], manoyorden[i], llega[i], pedidos[i]);
+        }
+        
+        writer.close();
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Can I run multiple simulations to get average results?">
+    Yes, this is recommended for more reliable insights due to the randomness in demand:
+    
+    ```java
+    int numSimulations = 100;
+    double totalStockouts = 0;
+    double totalAvgInventory = 0;
+    
+    for(int sim = 0; sim < numSimulations; sim++) {
+        Inventario inv = new Inventario(40000, 40000, 0);
+        totalStockouts += inv.obtenerpro_qui();
+        totalAvgInventory += inv.obtenerI_pro();
+    }
+    
+    System.out.println("Average stockouts: " + (totalStockouts / numSimulations));
+    System.out.println("Average inventory: " + (totalAvgInventory / numSimulations));
+    ```
+    
+    Running multiple simulations helps you understand the range of possible outcomes.
+  </Accordion>
+</AccordionGroup>
+
+## Still Have Questions?
+
+If your question isn't answered here:
+
+- Check the [examples page](/resources/examples) for practical scenarios
+- Review the source code in `src/main/java/com/Natura/`
+- Open an issue on GitHub (see [Contributing](/resources/contributing))
+- Reach out to the community for support

@@ -1,97 +1,123 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Natura: Inventory Simulation"
+description: "Java-based inventory management simulator using (s,S,t) policy for demand forecasting and stock control optimization"
 ---
 
-## Setting up
-
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
+    title="Quick Start"
+    icon="rocket"
+    href="/quickstart"
   >
-    Edit your docs locally and preview them in real time.
+    Get Natura up and running in minutes
   </Card>
   <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
+    title="Installation Guide"
+    icon="download"
+    href="/installation"
   >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+    Download and install the simulator
   </Card>
   <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
+    title="User Guide"
+    icon="book-open"
+    href="/guide/using-the-interface"
   >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+    Learn how to use the interface
   </Card>
   <Card
-    title="Code samples"
+    title="API Reference"
     icon="code"
-    href="/essentials/code"
+    href="/api/inventario"
   >
-    Add sample code to demonstrate how to use your product.
+    Explore the simulation API
+  </Card>
+</CardGroup>
+
+## What is Natura?
+
+Natura is a desktop application designed to help businesses optimize their inventory management through Monte Carlo simulation. Built with Java, it implements the (s,S,t) inventory policy to model demand patterns, reorder points, and delivery times.
+
+<Note>
+The (s,S,t) policy is a continuous review inventory system where:
+- **s** is the reorder point (when inventory drops to this level, place an order)
+- **S** is the order-up-to level (the target inventory after replenishment)
+- **t** is the lead time (time between placing and receiving an order)
+</Note>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Monte Carlo Simulation" icon="dice">
+    Simulate demand using configurable ranges (10,000 to 50,000 units)
+  </Card>
+  <Card title="30-Day Cycle Analysis" icon="calendar">
+    Run complete monthly simulations with detailed daily tracking
+  </Card>
+  <Card title="Real-Time Metrics" icon="chart-line">
+    Track inventory levels, order frequency, and stockout probability
+  </Card>
+  <Card title="Visual Interface" icon="desktop">
+    Intuitive GUI with tabular results and parameter configuration
+  </Card>
+  <Card title="Safety Stock Calculation" icon="shield">
+    Automatic computation of optimal safety stock levels
+  </Card>
+  <Card title="Probabilistic Delivery" icon="truck">
+    Model delivery times with realistic probability distributions (1-4 days)
+  </Card>
+</CardGroup>
+
+## How It Works
+
+<Steps>
+  <Step title="Configure Parameters">
+    Set initial inventory levels and order quantities through the GUI
+  </Step>
+  <Step title="Run Simulation">
+    Execute a 30-day Monte Carlo simulation with randomized demand
+  </Step>
+  <Step title="Analyze Results">
+    Review detailed metrics including cycle time, average inventory, and stockout frequency
+  </Step>
+  <Step title="Optimize Strategy">
+    Adjust parameters based on simulation results to minimize costs and stockouts
+  </Step>
+</Steps>
+
+## Use Cases
+
+<Accordion title="Retail Inventory Management">
+Model consumer demand patterns and optimize reorder strategies for retail products with variable demand.
+</Accordion>
+
+<Accordion title="Manufacturing Supply Chain">
+Simulate raw material requirements and delivery schedules to minimize production disruptions.
+</Accordion>
+
+<Accordion title="Warehouse Operations">
+Optimize stock levels to balance holding costs against stockout risks in distribution centers.
+</Accordion>
+
+<Accordion title="Educational Purposes">
+Learn inventory management concepts through hands-on simulation and experimentation.
+</Accordion>
+
+## Get Started
+
+<CardGroup cols={2}>
+  <Card
+    title="Read the Introduction"
+    icon="book"
+    href="/introduction"
+  >
+    Learn about inventory theory and the (s,S,t) policy
   </Card>
   <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
+    title="View Examples"
+    icon="lightbulb"
+    href="/resources/examples"
   >
-    Display images and other media.
+    See real-world simulation scenarios
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+</CardGroup>

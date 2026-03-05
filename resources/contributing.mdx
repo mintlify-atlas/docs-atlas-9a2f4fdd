@@ -1,0 +1,320 @@
+---
+title: Contributing to Natura
+description: How to contribute to the Natura inventory simulator project
+---
+
+We welcome contributions to the Natura inventory simulator! Whether you're fixing bugs, adding features, improving documentation, or suggesting enhancements, your help is appreciated.
+
+## License
+
+Natura is open-source software licensed under the **MIT License**. This means:
+
+- ✅ You can freely use, modify, and distribute the software
+- ✅ You can use it for commercial purposes
+- ✅ The software is provided "as is" without warranty
+- ✅ Contributors grant the same permissions to others
+
+By contributing to this project, you agree that your contributions will be licensed under the same MIT License.
+
+<Note>
+  Make sure to review the full `LICENSE` file in the project repository for complete terms.
+</Note>
+
+## Ways to Contribute
+
+There are many ways to contribute to Natura:
+
+### Reporting Bugs
+
+Found a bug? Help us fix it by:
+- Opening a detailed issue on GitHub
+- Including steps to reproduce the problem
+- Describing the expected vs. actual behavior
+- Providing your Java version and operating system
+
+### Suggesting Features
+
+Have an idea for improvement?
+- Open an issue describing the feature
+- Explain the use case and benefits
+- Discuss implementation approaches if you have ideas
+
+### Improving Documentation
+
+Documentation is crucial:
+- Fix typos or unclear explanations
+- Add more examples and use cases
+- Translate documentation to other languages
+- Create tutorials or video guides
+
+### Writing Code
+
+Contribute code improvements:
+- Fix bugs
+- Implement new features
+- Improve performance
+- Add unit tests
+- Refactor for better maintainability
+
+## Getting Started
+
+<Steps>
+  <Step title="Fork the repository">
+    Navigate to the Natura repository on GitHub and click the "Fork" button to create your own copy of the project.
+  </Step>
+  
+  <Step title="Clone your fork">
+    Clone the repository to your local machine:
+    
+    ```bash
+    git clone https://github.com/YOUR-USERNAME/natura.git
+    cd natura
+    ```
+  </Step>
+  
+  <Step title="Create a branch">
+    Create a new branch for your contribution:
+    
+    ```bash
+    git checkout -b feature/your-feature-name
+    ```
+    
+    Use descriptive branch names:
+    - `feature/add-export-functionality`
+    - `fix/stockout-calculation-bug`
+    - `docs/improve-readme`
+  </Step>
+  
+  <Step title="Set up your development environment">
+    Ensure you have Java Development Kit (JDK) installed:
+    
+    ```bash
+    java -version
+    javac -version
+    ```
+    
+    The project structure:
+    ```
+    natura/
+    ├── src/
+    │   └── main/
+    │       └── java/
+    │           └── com/
+    │               └── Natura/
+    │                   ├── Inventario.java
+    │                   ├── demanda.java
+    │                   └── entrega.java
+    ├── LICENSE
+    └── README.md
+    ```
+  </Step>
+</Steps>
+
+## Making Changes
+
+### Code Guidelines
+
+When writing code for Natura, follow these guidelines:
+
+<Accordion title="Code Style">
+  - Use **4 spaces** for indentation (not tabs)
+  - Follow Java naming conventions:
+    - Classes: `PascalCase` (e.g., `Inventario`, `DemandGenerator`)
+    - Methods: `camelCase` (e.g., `obtenerDemanda`, `calculateReorder`)
+    - Variables: `camelCase` (e.g., `reorderPoint`, `averageInventory`)
+    - Constants: `UPPER_SNAKE_CASE` (e.g., `MAX_SIMULATION_DAYS`)
+  - Add comments for complex logic
+  - Write clear, descriptive variable names
+</Accordion>
+
+<Accordion title="Documentation">
+  Add JavaDoc comments for public classes and methods:
+  
+  ```java
+  /**
+   * Simulates inventory management using (s,S,t) policy.
+   * Runs a 30-day simulation with random demand generation.
+   * 
+   * @param IM Initial inventory on hand
+   * @param IMO Initial inventory on hand plus on order
+   * @param Q Initial order quantity in transit
+   */
+  public Inventario(double IM, double IMO, double Q) {
+      // Implementation
+  }
+  ```
+</Accordion>
+
+<Accordion title="Testing">
+  While the project doesn't currently have automated tests, consider:
+  
+  - Testing your changes with various parameter combinations
+  - Verifying edge cases (e.g., zero inventory, very high demand)
+  - Running multiple simulations to ensure consistency
+  - Documenting your test scenarios in the pull request
+  
+  Example test scenarios:
+  ```java
+  // Test with minimal inventory
+  Inventario test1 = new Inventario(1000, 1000, 0);
+  System.out.println("Stockouts: " + test1.obtenerpro_qui());
+  
+  // Test with high inventory
+  Inventario test2 = new Inventario(100000, 100000, 0);
+  System.out.println("Stockouts: " + test2.obtenerpro_qui());
+  ```
+</Accordion>
+
+### Compilation and Testing
+
+Before submitting your changes:
+
+```bash
+# Compile the code
+javac -d bin src/main/java/com/Natura/*.java
+
+# Run the simulator
+java -cp bin com.Natura.Main
+
+# Create JAR file (if needed)
+jar cvfe Natura.jar com.Natura.Main -C bin .
+
+# Test the JAR
+java -jar Natura.jar
+```
+
+Ensure:
+- ✅ Code compiles without errors or warnings
+- ✅ The simulation runs successfully
+- ✅ Output metrics are calculated correctly
+- ✅ No existing functionality is broken
+
+## Submitting Changes
+
+<Steps>
+  <Step title="Commit your changes">
+    Write clear, descriptive commit messages:
+    
+    ```bash
+    git add .
+    git commit -m "Add CSV export functionality for simulation results"
+    ```
+    
+    **Good commit messages:**
+    - "Fix stockout calculation when lead time is zero"
+    - "Add constructor parameter for custom reorder points"
+    - "Improve demand generation with normal distribution option"
+    
+    **Poor commit messages:**
+    - "Update code"
+    - "Fix bug"
+    - "Changes"
+  </Step>
+  
+  <Step title="Push to your fork">
+    Push your branch to GitHub:
+    
+    ```bash
+    git push origin feature/your-feature-name
+    ```
+  </Step>
+  
+  <Step title="Create a Pull Request">
+    1. Go to the original Natura repository on GitHub
+    2. Click "Pull Requests" then "New Pull Request"
+    3. Click "compare across forks"
+    4. Select your fork and branch
+    5. Click "Create Pull Request"
+  </Step>
+  
+  <Step title="Describe your changes">
+    Write a comprehensive pull request description:
+    
+    ```markdown
+    ## Summary
+    Brief description of what this PR does
+    
+    ## Changes
+    - Added X feature to Y class
+    - Modified Z method to handle edge case
+    - Updated documentation in README
+    
+    ## Testing
+    - Tested with parameters A, B, C
+    - Verified output matches expected results
+    - No regressions in existing functionality
+    
+    ## Related Issues
+    Fixes #123
+    ```
+  </Step>
+</Steps>
+
+## Pull Request Review Process
+
+After submitting your pull request:
+
+1. **Automated checks** (if configured) will run
+2. **Maintainers will review** your code
+3. **Feedback may be provided** - be responsive to comments
+4. **Make requested changes** by pushing new commits to your branch
+5. **Once approved**, your PR will be merged!
+
+<Tip>
+  Be patient during the review process. Maintainers volunteer their time and may take a few days to respond.
+</Tip>
+
+## Feature Requests and Ideas
+
+Some ideas for potential contributions:
+
+### High Priority
+
+- **Configurable parameters**: Make s, S, and simulation length configurable via constructor or config file
+- **Multiple demand models**: Normal distribution, Poisson, seasonal patterns
+- **Variable lead times**: Stochastic lead times instead of fixed
+- **Cost analysis**: Calculate and report holding costs, ordering costs, and stockout costs
+- **Result export**: CSV, JSON, or XML export of simulation results
+
+### Medium Priority
+
+- **GUI interface**: Swing or JavaFX interface for easier parameter input
+- **Batch simulations**: Run multiple simulations and aggregate results
+- **Visualization**: Charts and graphs of inventory levels over time
+- **Different policies**: Compare (s,S,t) with (R,Q) or (s,Q) policies
+- **Unit tests**: JUnit tests for core functionality
+
+### Documentation Improvements
+
+- **Theory guide**: Explain inventory management concepts in depth
+- **Performance tuning**: Guide for optimizing parameters
+- **Real-world examples**: Case studies from different industries
+- **Video tutorials**: Screen recordings of using the simulator
+
+## Community Guidelines
+
+When participating in the Natura community:
+
+- **Be respectful**: Treat all contributors with respect and kindness
+- **Be constructive**: Provide helpful feedback, not just criticism
+- **Be patient**: Remember that everyone is learning
+- **Be open-minded**: Consider different approaches and perspectives
+- **Follow the code of conduct**: Maintain a welcoming environment for all
+
+## Questions?
+
+If you have questions about contributing:
+
+- **Check existing issues**: Your question may already be answered
+- **Open a discussion**: Use GitHub Discussions for general questions
+- **Reach out**: Contact the maintainers through GitHub
+
+## Recognition
+
+Contributors are the heart of open source:
+
+- All contributors are acknowledged in release notes
+- Significant contributions may be highlighted in the README
+- Your GitHub profile will show your contributions
+
+Thank you for helping make Natura better! 🌿

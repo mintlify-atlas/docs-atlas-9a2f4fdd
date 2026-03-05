@@ -1,0 +1,219 @@
+---
+title: '(s,S,t) Inventory Policy'
+description: 'Understanding the inventory reorder policy used in the Natura simulator'
+---
+
+## Overview
+
+The Natura inventory simulator implements a **continuous review (s,S,t) inventory policy**, also known as a min-max reorder point system with delivery time. This policy automatically manages inventory levels by triggering orders when stock falls below a minimum threshold.
+
+<Info>
+The (s,S,t) policy is widely used in retail and manufacturing to balance inventory costs with service levels while accounting for variable delivery times.
+</Info>
+
+## Policy Parameters
+
+The system operates with three key parameters:
+
+| Parameter | Value | Description |
+|-----------|-------|-------------|
+| **s** (reorder point) | 10,000 units | Minimum inventory threshold that triggers a new order |
+| **S** (order-up-to level) | 12,000 units | Target inventory level after ordering |
+| **t** (delivery time) | 1-4 days | Stochastic delivery time determined by probability distribution |
+
+```java
+// Default policy parameters from Inventario.java:13
+double s=10000, S=12000;
+int t=2; // Initial delivery time
+```
+
+## How the Policy Works
+
+### Decision Logic
+
+At each time step, the system evaluates inventory position and decides whether to place an order:
+
+<Accordion title="Step 1: Check if delivery arrived (t==0)">
+When a previously ordered shipment arrives:
+
+```java
+// From Inventario.java:26-38
+if(t==0){
+    LLO=Q;  // Delivery arrives
+    IM=IM+LLO;  // Update on-hand inventory
+    IMO=IMO+LLO;  // Update inventory position
+    
+    if(IMO<=s){  // Check if below reorder point
+        Q=S-IMO;  // Calculate order quantity
+        PO=Q;
+        t=T.obtenert();  // Get new delivery time
+    } else {
+        Q=0;  // No order needed
+    }
+}
+```
+
+**Key insight**: The system replenishes stock first, then checks if additional orders are needed.
+</Accordion>
+
+<Accordion title="Step 2: Handle no pending delivery (t<0)">
+When no orders are in transit and delivery countdown expires:
+
+```java
+// From Inventario.java:43-55
+if(IMO<=s){
+    Q=S-IMO;  // Order quantity formula
+    PO=Q;
+    t=T.obtenert();  // Get stochastic delivery time
+    Ti[i]=t;
+}
+else{
+    Q=0;  // Inventory sufficient
+}
+```
+</Accordion>
+
+<Accordion title="Step 3: Decrement delivery timer (t>0)">
+When orders are in transit:
+
+```java
+// From Inventario.java:22, 39-42
+t=t-1;  // Countdown to delivery
+// ...
+else if(t>0){
+    LLO=0;  // No delivery today
+    PO=0;  // No new order
+}
+```
+</Accordion>
+
+## Order Quantity Formula
+
+The order quantity is calculated to bring inventory position back to the target level **S**:
+
+```
+Q = S - IMO
+```
+
+Where:
+- **Q** = Order quantity (units to order)
+- **S** = Order-up-to level (12,000 units)
+- **IMO** = Inventory position (on-hand + on-order - backorders)
+
+<Note>
+Inventory position (IMO) accounts for both physical inventory and outstanding orders, preventing over-ordering.
+</Note>
+
+## Inventory Tracking
+
+The system maintains two parallel inventory metrics:
+
+### 1. On-Hand Inventory (IM)
+Physical inventory currently in stock:
+
+```java
+// From Inventario.java:24
+IM=IM-dem;  // Reduce by daily demand
+```
+
+### 2. Inventory Position (IMO)
+Accounting measure including pending orders:
+
+```java
+// From Inventario.java:25
+IMO=IMO-dem;  // Also reduced by demand
+```
+
+Both metrics are updated identically but serve different purposes:
+- **IM** determines stockouts (IM ≤ 0)
+- **IMO** triggers reorder decisions (IMO ≤ s)
+
+## Performance Metrics
+
+The policy effectiveness is measured through several key indicators:
+
+<Accordion title="Average Cycle Time (T_ciclo)">
+Mean time between consecutive orders:
+
+```java
+// From Inventario.java:58-59
+if(PO!=0){
+    n_ordenes++;
+    Tc+=(i+Ti[i])-i;  // Accumulate delivery times
+    T_ciclo=Tc/n_ordenes;  // Calculate average
+}
+```
+
+**Formula**: T_ciclo = Total delivery time / Number of orders
+</Accordion>
+
+<Accordion title="Stockout Rate (pro_qui)">
+Total number of days with negative inventory:
+
+```java
+// From Inventario.java:64-66
+if(IM<=0){
+    quiebras++;  // Count stockout days
+}
+// ...
+pro_qui=quiebras;  // Total stockouts over 30 days
+```
+</Accordion>
+
+<Accordion title="Average Inventory Level (I_pro)">
+Mean on-hand inventory across the simulation:
+
+```java
+// From Inventario.java:73, 77
+suma+=Mano[i];  // Accumulate daily inventory
+// ...
+I_pro=suma/30;  // Average over 30 days
+```
+</Accordion>
+
+<Accordion title="Average Order Quantity (MQp)">
+Mean size of orders placed:
+
+```java
+// From Inventario.java:74, 76
+sq+=P[i];  // Sum all order quantities
+// ...
+MQp=sq/30;  // Average per day
+```
+</Accordion>
+
+<Accordion title="Average Inventory at Delivery (Is)">
+Mean on-hand inventory when orders arrive:
+
+```java
+// From Inventario.java:62-63, 79
+if(LLO!=0){
+    Smano+=IM;  // Record inventory at delivery
+}
+// ...
+Is=Smano/n_ordenes;  // Average across all deliveries
+```
+</Accordion>
+
+## Policy Advantages
+
+1. **Automatic replenishment**: No manual intervention required
+2. **Buffer against uncertainty**: Maintains safety stock above reorder point
+3. **Prevents overstocking**: Cap at S prevents excessive inventory
+4. **Accounts for lead time**: The t parameter ensures orders arrive before stockouts
+
+## Example Scenario
+
+Consider a typical day in the simulation:
+
+1. **Starting inventory**: IMO = 11,500 units
+2. **Demand occurs**: 800 units → IMO = 10,700 units
+3. **Check policy**: 10,700 > 10,000 (s) → No order needed
+4. **Next day demand**: 1,000 units → IMO = 9,700 units
+5. **Check policy**: 9,700 ≤ 10,000 (s) → **Trigger order!**
+6. **Order quantity**: Q = 12,000 - 9,700 = 2,300 units
+7. **Delivery time**: Randomly assigned (1-4 days)
+
+<Note>
+The policy ensures that whenever inventory position drops to or below 10,000 units, the system immediately orders enough to reach 12,000 units (assuming the order arrives).
+</Note>

@@ -1,0 +1,292 @@
+---
+title: Configuring Parameters
+description: Understand the simulation parameters and inventory policy settings
+---
+
+The Natura inventory simulator uses the **(t, s, S)** inventory policy to model inventory dynamics over a 30-day period. This guide explains all parameters, their meanings, and how they affect the simulation.
+
+## Inventory Policy Overview
+
+The simulator implements a **(t, s, S)** periodic review inventory system:
+
+- **t**: Review period (time between checking inventory)
+- **s**: Reorder point (minimum inventory threshold)
+- **S**: Order-up-to level (target inventory level)
+
+<Info>
+The policy works as follows: Every **t** days, check if inventory position (IMO) is at or below **s**. If yes, order enough to bring inventory position up to **S**.
+</Info>
+
+## Fixed System Parameters
+
+These parameters are hardcoded in the simulation and define the inventory policy behavior.
+
+### s (Reorder Point)
+
+- **Value**: `10,000` units
+- **Location**: `Inventario.java:13`
+- **Purpose**: Minimum inventory threshold that triggers reordering
+- **Logic**: When `IMO <= s`, the system calculates a new order
+
+<Note>
+IMO (Inventory on Hand plus On Order) must fall to or below 10,000 units before a new order is placed.
+</Note>
+
+### S (Order-up-to Level)
+
+- **Value**: `12,000` units  
+- **Location**: `Inventario.java:13`
+- **Purpose**: Target inventory level to restore when ordering
+- **Calculation**: Order quantity is calculated as `Q = S - IMO`
+
+<Tip>
+The difference between S and s (2,000 units in this case) creates a buffer zone. Larger gaps provide more safety stock but increase holding costs.
+</Tip>
+
+### t (Initial Review Period)
+
+- **Value**: `2` days
+- **Location**: `Inventario.java:4`
+- **Purpose**: Initial countdown timer for first order arrival
+- **Behavior**: Decrements each day; when reaching 0, the pending order arrives
+
+<Info>
+The review period (t) is dynamic - each time an order is placed, a new delivery time is randomly generated using the `entrega` class.
+</Info>
+
+### Simulation Duration
+
+- **Value**: `30` days
+- **Location**: `Inventario.java:19`
+- **Purpose**: Length of simulation period
+- **Note**: Fixed at 30 days for monthly analysis
+
+## User-Configurable Parameters
+
+These parameters are set through the GUI interface at simulation start.
+
+### IM (Inventario a la Mano)
+
+- **Field**: `IM1` in the interface
+- **Type**: Double (displayed as integer)
+- **Description**: Initial inventory on hand at day 0
+- **Range**: Must be numeric (validated in interface)
+- **Usage**: Represents physical inventory in stock
+
+```java
+// From natura.java:242
+IM = Double.parseDouble(c1);
+Mano[0] = (int)IM;
+```
+
+<Note>
+This is your starting inventory level before any orders arrive. It should reflect your actual current stock.
+</Note>
+
+### Q (Tamaño de la Orden)
+
+- **Field**: `Q1` in the interface
+- **Type**: Double (displayed as integer)  
+- **Description**: Initial order quantity (first pending order)
+- **Range**: Must be numeric (validated in interface)
+- **Usage**: Size of the first order that will arrive after t days
+
+```java
+// From natura.java:243-244
+Q = Double.parseDouble(c2);
+IMO = IM + Q;
+P[0] = (int)Q;
+```
+
+<Tip>
+Setting a higher initial Q provides more cushion if demand is high in early days, but may result in excess inventory if demand is low.
+</Tip>
+
+## Calculated Parameters
+
+These values are computed during initialization and simulation.
+
+### IMO (Inventario a la Mano y Orden)
+
+- **Calculation**: `IMO = IM + Q`
+- **Location**: `natura.java:244`
+- **Description**: Inventory position (on-hand inventory plus pending orders)
+- **Purpose**: Used to determine when to reorder
+
+<Info>
+IMO tracks total inventory "in the pipeline" - what you have now plus what's on the way. The policy uses IMO (not just IM) to decide when to order.
+</Info>
+
+### Dynamic Order Quantities
+
+When IMO drops to or below s:
+
+```java
+// From Inventario.java:30-31, 46-48
+if(IMO <= s) {
+    Q = S - IMO;  // Order enough to reach S
+    PO = Q;       // Record the order
+    t = T.obtenert();  // Get new delivery time
+}
+```
+
+- **Q**: Recalculated each time an order is needed
+- **Formula**: `Q = S - IMO`
+- **Effect**: Brings inventory position back up to S level
+
+## Demand Generation
+
+Demand is generated stochastically each day:
+
+```java
+// From Inventario.java:20, 23
+demanda D = new demanda();
+dem = D.obtenerD();
+```
+
+- **Class**: `demanda`
+- **Method**: `obtenerD()`
+- **Type**: Random demand generation
+- **Application**: Subtracted from both IM and IMO each day
+
+<Note>
+Demand is randomly generated each simulation day. Running the same simulation multiple times will produce different results.
+</Note>
+
+## Delivery Time Generation
+
+When an order is placed, delivery time is randomly assigned:
+
+```java
+// From Inventario.java:21, 33, 49
+entrega T = new entrega();
+t = T.obtenert();
+```
+
+- **Class**: `entrega`  
+- **Method**: `obtenert()`
+- **Type**: Random lead time
+- **Usage**: Sets the countdown timer until order arrival
+
+## Policy Logic Flow
+
+<Steps>
+
+### Daily Countdown
+
+Each day, the timer decrements: `t = t - 1`
+
+### Apply Demand
+
+Daily demand is subtracted from inventory:
+```java
+IM = IM - dem;
+IMO = IMO - dem;
+```
+
+### Check for Order Arrival
+
+When `t == 0`, the pending order arrives:
+```java
+LLO = Q;        // Order arrival quantity
+IM = IM + LLO;  // Add to on-hand inventory
+IMO = IMO + LLO; // Add to inventory position
+```
+
+### Evaluate Reorder Point
+
+After order arrival (or if t reached 0), check if new order needed:
+```java
+if(IMO <= s) {
+    Q = S - IMO;         // Calculate order quantity
+    PO = Q;              // Place order
+    t = T.obtenert();    // Get new delivery time
+}
+```
+
+### Handle Negative Timer
+
+If `t < 0`, reset to 0 and check reorder condition
+
+</Steps>
+
+## Simulation Variables
+
+Key variables tracked throughout simulation:
+
+| Variable | Description | Location |
+|----------|-------------|----------|
+| `IM` | Inventory on hand | Updates daily |
+| `IMO` | Inventory position (IM + pending orders) | Updates daily |
+| `Q` | Current order quantity | Recalculated when ordering |
+| `LLO` | Order arrival this day | 0 or Q |
+| `PO` | Order placed this day | 0 or calculated Q |
+| `dem` | Demand this day | Random |
+| `t` | Days until next order arrives | Countdown |
+
+## Understanding the Arrays
+
+The simulation stores daily values in arrays (indexed 0-30):
+
+```java
+int dia[]=new int[31];         // Day number
+int Dem[]=new int[31];         // Daily demand
+int Mano[]=new int[31];        // Daily IM
+int Manoyorden[]=new int[31];  // Daily IMO  
+int llega[]=new int[31];       // Daily arrivals (LLO)
+int P[]=new int[31];           // Daily orders placed (PO)
+```
+
+<Info>
+These arrays are used to populate the results table, showing the complete day-by-day simulation history.
+</Info>
+
+## Parameter Selection Guidelines
+
+### Choosing Initial IM
+
+<Tip>
+- Use your actual current inventory level for realistic simulation
+- If starting fresh, consider setting `IM = s` or higher to avoid immediate stockouts
+- Lower values test worst-case scenarios
+</Tip>
+
+### Choosing Initial Q
+
+<Tip>
+- Set to a typical order size for your operation
+- Consider: `Q = S - (IM + expected demand during lead time)`
+- Higher values provide safety buffer but increase carrying costs
+</Tip>
+
+## Common Scenarios
+
+### Scenario 1: Well-Stocked Start
+
+- **IM**: 9,000
+- **Q**: 3,000  
+- **IMO**: 12,000 (equals S)
+- **Result**: Starts at maximum inventory position
+
+### Scenario 2: Low Inventory Start
+
+- **IM**: 5,000
+- **Q**: 2,000
+- **IMO**: 7,000 (below s)
+- **Result**: May trigger immediate reorder when first order arrives
+
+### Scenario 3: Critical Level Start
+
+- **IM**: 8,000
+- **Q**: 2,000
+- **IMO**: 10,000 (exactly at s)
+- **Result**: Borderline case; small demand could trigger reorder
+
+<Note>
+Experiment with different starting conditions to understand how the (t, s, S) policy responds to various inventory situations.
+</Note>
+
+## Next Steps
+
+- Return to [Using the Interface](/guide/using-the-interface) to run simulations
+- Learn about [Interpreting Results](/guide/interpreting-results) to analyze simulation output

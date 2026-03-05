@@ -1,0 +1,349 @@
+---
+title: 'Demand Generation'
+description: 'Understanding Monte Carlo demand generation and probability distributions'
+---
+
+## Overview
+
+The Natura inventory simulator uses **Monte Carlo methods** to generate stochastic demand and delivery times. This approach models real-world uncertainty by sampling from probability distributions, creating realistic scenarios for testing inventory policies.
+
+<Info>
+Monte Carlo simulation, named after the famous casino, uses random sampling to solve problems that might be deterministic in principle but are too complex to solve analytically.
+</Info>
+
+## Demand Generation Model
+
+Daily demand is generated using a **continuous uniform distribution** that produces values between 10,000 and 50,000 units.
+
+### Implementation
+
+```java
+// From demanda.java:1-14
+package com.Natura;
+import java.util.Random;
+
+public class demanda {
+    Random Ri = new Random();
+    double Na,D;
+    
+    public demanda() {
+        Na = Ri.nextDouble();      // Generate U(0,1)
+        D=(40000*Na)+10000;        // Transform to U(10000,50000)
+    }
+    
+    double obtenerD(){
+        return D;
+    }
+}
+```
+
+### Mathematical Formula
+
+The demand transformation uses linear scaling:
+
+```
+D = (40000 × Na) + 10000
+```
+
+Where:
+- **Na** ~ U(0,1) - Uniform random variable between 0 and 1
+- **D** - Daily demand in units
+- **Range**: [10,000, 50,000] units
+
+<Accordion title="Why this transformation works">
+Starting with a standard uniform distribution U(0,1), we can transform it to any range [a,b] using:
+
+```
+X = (b - a) × U + a
+```
+
+For demand:
+- a = 10,000 (minimum demand)
+- b = 50,000 (maximum demand)
+- b - a = 40,000 (range)
+
+Therefore: **D = 40,000 × Na + 10,000**
+
+This guarantees:
+- When Na = 0: D = 10,000
+- When Na = 1: D = 50,000
+- Expected value: E[D] = 30,000 units
+</Accordion>
+
+## Demand Characteristics
+
+### Distribution Properties
+
+| Property | Value |
+|----------|-------|
+| **Distribution Type** | Continuous Uniform |
+| **Minimum Demand** | 10,000 units |
+| **Maximum Demand** | 50,000 units |
+| **Mean (Expected Value)** | 30,000 units |
+| **Variance** | 133,333,333 units² |
+| **Standard Deviation** | 11,547 units |
+| **Coefficient of Variation** | 38.5% |
+
+<Note>
+The uniform distribution means every demand value between 10,000 and 50,000 units is equally likely. There are no "typical" demand days - the probability density is constant across the entire range.
+</Note>
+
+### Probability Density Function
+
+For a uniform distribution U(a,b):
+
+```
+f(x) = 1/(b-a)  for a ≤ x ≤ b
+f(x) = 0        otherwise
+```
+
+For our demand model:
+
+```
+f(D) = 1/40,000 = 0.000025  for 10,000 ≤ D ≤ 50,000
+```
+
+### Cumulative Distribution Function
+
+```
+P(D ≤ x) = (x - 10,000) / 40,000  for 10,000 ≤ x ≤ 50,000
+```
+
+Example probabilities:
+- P(D ≤ 20,000) = 25%
+- P(D ≤ 30,000) = 50%
+- P(D ≤ 40,000) = 75%
+
+## Delivery Time Generation Model
+
+Delivery times follow a **discrete probability distribution** with four possible outcomes (1-4 days), each with different probabilities.
+
+### Implementation
+
+```java
+// From entrega.java:1-26
+package com.Natura;
+import java.util.Random;
+
+public class entrega {
+    Random Ri = new Random();
+    double Na;
+    int t;
+    
+    public entrega() {
+        Na = Ri.nextDouble();
+        
+        if ((0<=Na)&&(Na<=0.35)){
+            t = 1;  // 1 day delivery
+        } 
+        else if ((0.35<=Na)&&(Na<=0.65)) {
+            t = 2;  // 2 day delivery
+        }
+        else if ((0.65<=Na)&&(Na<=0.85)){
+            t = 3;  // 3 day delivery
+        } 
+        else if ((0.85<=Na)&&(Na<=1)) {
+            t = 4;  // 4 day delivery
+        }
+    }
+    
+    int obtenert(){
+        return t;
+    }
+}
+```
+
+### Probability Distribution
+
+The delivery time uses **inverse transform sampling** from a uniform U(0,1) random variable:
+
+| Delivery Time | Probability | Cumulative | Random Range |
+|---------------|-------------|------------|-------------|
+| **1 day** | 35% | 0.35 | [0.00, 0.35) |
+| **2 days** | 30% | 0.65 | [0.35, 0.65) |
+| **3 days** | 20% | 0.85 | [0.65, 0.85) |
+| **4 days** | 15% | 1.00 | [0.85, 1.00] |
+
+<Accordion title="Understanding the interval mapping">
+The if-else chain partitions the [0,1] interval into segments proportional to each probability:
+
+```
+0.00 ──────── 0.35 ──── 0.65 ─── 0.85 ── 1.00
+│    35%      │  30%    │  20%   │ 15%  │
+│   t = 1     │  t = 2  │  t = 3 │ t=4  │
+```
+
+When Na = 0.50, it falls in [0.35, 0.65), so t = 2 days.
+</Accordion>
+
+### Delivery Time Statistics
+
+**Expected delivery time**:
+
+```
+E[t] = (1 × 0.35) + (2 × 0.30) + (3 × 0.20) + (4 × 0.15)
+     = 0.35 + 0.60 + 0.60 + 0.60
+     = 2.15 days
+```
+
+**Variance**:
+
+```
+Var(t) = E[t²] - (E[t])²
+       = 5.45 - 4.6225
+       = 0.8275 days²
+```
+
+**Standard deviation**: σ = 0.91 days
+
+<Note>
+The distribution is slightly right-skewed, with a mode at 1 day (35% probability) but a mean of 2.15 days due to the longer delivery times pulling the average up.
+</Note>
+
+## Monte Carlo Method
+
+### Core Principle
+
+The simulation uses the **inverse transform method** for generating random variates:
+
+1. Generate U ~ Uniform(0,1)
+2. Apply transformation: X = F⁻¹(U)
+3. X follows the desired distribution
+
+### For Demand (Continuous)
+
+```java
+Na = Ri.nextDouble();     // Step 1: U(0,1)
+D = (40000*Na)+10000;     // Step 2: Transform
+```
+
+This is the inverse of the CDF:
+- CDF: P(D ≤ x) = (x - 10000)/40000
+- Inverse: D = 40000 × Na + 10000
+
+### For Delivery Time (Discrete)
+
+```java
+Na = Ri.nextDouble();     // Step 1: U(0,1)
+if (Na <= 0.35) t = 1;    // Step 2: Map to outcomes
+else if (Na <= 0.65) t = 2;
+else if (Na <= 0.85) t = 3;
+else t = 4;
+```
+
+This implements the inverse of the cumulative distribution function through conditional logic.
+
+## Randomness Quality
+
+### Java's Random Class
+
+Both classes use `java.util.Random`, which implements a **Linear Congruential Generator (LCG)**:
+
+```java
+Random Ri = new Random();  // Uses system time as seed
+```
+
+<Info>
+`Random.nextDouble()` returns pseudo-random values uniformly distributed between 0.0 (inclusive) and 1.0 (exclusive).
+</Info>
+
+### Properties
+
+- **Period**: 2⁴⁸ (very long cycle before repetition)
+- **Distribution**: Uniform over [0, 1)
+- **Thread-safety**: Not thread-safe (use `ThreadLocalRandom` for concurrent simulations)
+- **Seed**: Auto-initialized from system time if not specified
+
+## Statistical Independence
+
+Key assumption: **Demand and delivery times are independent**
+
+```java
+// From Inventario.java:20-21
+demanda D=new demanda();   // Independent demand instance
+entrega T=new entrega();   // Independent delivery instance
+```
+
+Each day:
+- New `Random` instances are created
+- Fresh random values are generated
+- No correlation between consecutive days
+
+<Note>
+In reality, demand often exhibits autocorrelation (trends, seasonality). The current model assumes i.i.d. (independent and identically distributed) demand, which is a simplification suitable for short-term tactical analysis.
+</Note>
+
+## Example: One Day's Generation
+
+Let's trace a single day's random generation:
+
+### Demand Generation
+
+1. **Generate base random**: Na = 0.6247 (example)
+2. **Transform to demand**: D = (40000 × 0.6247) + 10000 = 34,988 units
+3. **Result**: Today's demand is 34,988 units
+
+### Delivery Time Generation
+
+1. **Generate base random**: Na = 0.7123 (example)
+2. **Map to delivery time**:
+   - 0.7123 falls in [0.65, 0.85)
+   - Therefore t = 3 days
+3. **Result**: If an order is placed today, it arrives in 3 days
+
+## Improving the Model
+
+The current uniform demand model could be enhanced:
+
+<Accordion title="Normal Distribution">
+```java
+// More realistic bell-curve demand
+Na = Ri.nextGaussian();
+D = 30000 + (8000 * Na);  // Mean=30000, StdDev=8000
+D = Math.max(0, D);       // Ensure non-negative
+```
+
+Better models real-world demand clustering around a typical value.
+</Accordion>
+
+<Accordion title="Poisson Distribution">
+```java
+// For count-based demand (e.g., number of orders)
+lambda = 30000;  // Average daily orders
+D = generatePoisson(lambda);
+```
+
+Appropriate when demand represents discrete events.
+</Accordion>
+
+<Accordion title="Time-Series Models">
+```java
+// Incorporate trends and seasonality
+D = baseline + trend*i + seasonal[i%7] + noise;
+```
+
+Captures autocorrelation and patterns in real demand data.
+</Accordion>
+
+## Verification of Random Generation
+
+To verify the demand generator produces correct statistics:
+
+```java
+// Test harness
+double sum = 0;
+int n = 10000;
+
+for(int i=0; i<n; i++){
+    demanda d = new demanda();
+    sum += d.obtenerD();
+}
+
+double mean = sum / n;
+System.out.println("Empirical mean: " + mean);
+// Should be approximately 30,000
+```
+
+<Note>
+Running this test with n=10,000 iterations should yield a mean very close to 30,000 units, confirming the demand generator is correctly calibrated.
+</Note>

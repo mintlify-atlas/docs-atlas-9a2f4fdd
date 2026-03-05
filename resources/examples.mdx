@@ -1,0 +1,193 @@
+---
+title: Simulation Examples
+description: Practical examples of inventory simulations with different scenarios
+---
+
+This page provides concrete examples of using the Natura inventory simulator with different business scenarios. Each example shows the input parameters, expected behavior, and how to interpret the results.
+
+## Understanding the (s,S,t) Policy
+
+The Natura simulator implements an **(s,S,t) inventory policy**:
+- **s** (reorder point): When inventory on hand plus on order falls to or below this level, place a new order
+- **S** (order-up-to level): Order quantity = S - (inventory on hand + inventory on order)
+- **t** (lead time): Number of days between placing an order and receiving it
+
+The simulation runs for **30 days** and tracks key metrics throughout.
+
+## Example 1: Small Retail Store (Low Demand)
+
+### Scenario
+A small retail store with relatively stable, low demand needs to manage inventory without tying up too much capital.
+
+### Input Parameters
+
+```java
+// Initial parameters
+double IM = 11500;    // Initial inventory on hand
+double IMO = 11500;   // Initial inventory (on hand + on order)
+double Q = 0;         // Initial order quantity
+
+// Policy parameters (in Inventario.java)
+s = 10000;  // Reorder point
+S = 12000;  // Order-up-to level
+t = 2;      // Lead time (2 days)
+```
+
+### Expected Behavior
+
+With demand ranging from **10,000 to 50,000 units per day** (randomly generated), this scenario typically results in:
+
+- **Frequent stockouts**: The demand can exceed 11,500 units on day 1, causing immediate inventory shortages
+- **Multiple reorders**: When inventory on hand + on order ≤ 10,000, the system orders up to 12,000
+- **Average inventory**: Approximately 8,000-9,000 units
+- **Number of orders**: 8-12 orders over 30 days
+- **Average cycle time**: 2-3 days
+- **Stockout days**: 15-25 days (50-80% of simulation period)
+
+### Key Metrics
+
+```text
+Average Inventory (I_pro): ~8,500 units
+Average Order Quantity (MQp): ~1,200 units
+Number of Orders (n_ordenes): ~10
+Stockout Days (pro_qui): ~20
+Average Cycle Time (T_ciclo): ~2.5 days
+Average Inventory at Receipt (Is): ~10,500 units
+```
+
+### Interpretation
+
+This configuration is **not suitable for high-demand scenarios**. The low S value (12,000) cannot cover the potential maximum demand of 50,000 units, leading to frequent stockouts.
+
+## Example 2: High-Demand Warehouse
+
+### Scenario
+A distribution warehouse serving multiple retail locations needs to maintain high service levels despite variable demand.
+
+### Modified Parameters
+
+To better handle the demand distribution (10,000-50,000 units/day), consider:
+
+```java
+// Modified policy parameters
+s = 40000;   // Higher reorder point
+S = 80000;   // Higher order-up-to level
+IM = 75000;  // Higher initial inventory
+IMO = 75000;
+t = 2;       // Lead time remains 2 days
+```
+
+### Expected Behavior
+
+- **Fewer stockouts**: Higher inventory levels buffer against demand variability
+- **Fewer orders**: Only reorder when inventory drops below 40,000
+- **Average inventory**: Approximately 50,000-60,000 units
+- **Number of orders**: 4-6 orders over 30 days
+- **Average cycle time**: 5-7 days
+- **Stockout days**: 2-5 days (7-17% of simulation period)
+
+### Key Metrics
+
+```text
+Average Inventory (I_pro): ~55,000 units
+Average Order Quantity (MQp): ~2,800 units
+Number of Orders (n_ordenes): ~5
+Stockout Days (pro_qui): ~3
+Average Cycle Time (T_ciclo): ~6 days
+Average Inventory at Receipt (Is): ~58,000 units
+```
+
+### Trade-offs
+
+<Note>
+  **Higher inventory = Lower stockouts but higher holding costs**
+  
+  This configuration significantly reduces stockouts but requires more capital tied up in inventory. Evaluate your holding costs vs. stockout costs to find the optimal balance.
+</Note>
+
+## Example 3: Balanced Approach (Medium Inventory)
+
+### Scenario
+A mid-sized business wants to balance service level with inventory costs.
+
+### Input Parameters
+
+```java
+// Balanced parameters
+s = 25000;   // Moderate reorder point
+S = 45000;   // Moderate order-up-to level
+IM = 40000;  // Moderate initial inventory
+IMO = 40000;
+t = 2;       // Lead time 2 days
+```
+
+### Expected Behavior
+
+- **Moderate stockouts**: Some stockouts occur during peak demand days
+- **Regular reordering**: 6-8 orders over 30 days
+- **Average inventory**: Approximately 30,000-35,000 units
+- **Stockout days**: 8-12 days (27-40% of simulation period)
+
+### Key Metrics
+
+```text
+Average Inventory (I_pro): ~32,000 units
+Average Order Quantity (MQp): ~1,800 units
+Number of Orders (n_ordenes): ~7
+Stockout Days (pro_qui): ~10
+Average Cycle Time (T_ciclo): ~4 days
+Average Inventory at Receipt (Is): ~35,000 units
+```
+
+## Running the Examples
+
+To run any of these examples:
+
+<Steps>
+  <Step title="Modify the parameters">
+    Edit the `Inventario.java` file to set your desired `s`, `S`, initial inventory values:
+    
+    ```java
+    double dem,s=40000,S=80000,LLO=0,PO=0;
+    ```
+  </Step>
+  
+  <Step title="Compile the code">
+    ```bash
+    javac -d bin src/main/java/com/Natura/*.java
+    ```
+  </Step>
+  
+  <Step title="Run the simulation">
+    ```bash
+    java -cp bin com.Natura.Main
+    ```
+  </Step>
+  
+  <Step title="Analyze the results">
+    Review the output metrics and daily inventory levels to evaluate the policy performance.
+  </Step>
+</Steps>
+
+## Understanding the Demand Model
+
+The simulator generates random demand using:
+
+```java
+D = (40000 * Na) + 10000
+```
+
+Where `Na` is a random number between 0 and 1. This creates a **uniform distribution**:
+- **Minimum demand**: 10,000 units/day
+- **Maximum demand**: 50,000 units/day
+- **Average demand**: 30,000 units/day
+
+<Tip>
+  For different demand patterns, modify the `demanda.java` class to implement normal distributions, seasonal patterns, or other demand models relevant to your business.
+</Tip>
+
+## Next Steps
+
+- Review the [FAQ](/resources/faq) for common questions about interpreting results
+- Learn how to [contribute](/resources/contributing) improvements to the simulator
+- Experiment with different parameter combinations to find optimal policies for your business

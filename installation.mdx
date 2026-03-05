@@ -1,0 +1,287 @@
+---
+title: Installation
+description: Set up Java Runtime Environment and install Natura to start simulating inventory management
+---
+
+## System Requirements
+
+Natura is a Java application that requires the Java Runtime Environment to execute. Before installing, ensure your system meets the following requirements:
+
+<CardGroup cols={2}>
+  <Card title="Java Runtime" icon="coffee">
+    Java Runtime Environment (JRE) 17 or higher
+  </Card>
+  <Card title="Operating System" icon="desktop">
+    Windows, macOS, or Linux
+  </Card>
+  <Card title="Memory" icon="memory">
+    Minimum 128 MB RAM (512 MB recommended)
+  </Card>
+  <Card title="Disk Space" icon="hard-drive">
+    ~5 MB for application files
+  </Card>
+</CardGroup>
+
+<Note>
+Natura is compiled with Java 17 (see `pom.xml:20`). While it may run on earlier Java versions, Java 17 or higher is recommended for full compatibility.
+</Note>
+
+## Installing Java Runtime Environment
+
+If you don't already have Java installed, follow the instructions for your operating system:
+
+<Steps>
+  <Step title="Download Java">
+    Visit the official Java download page:
+    - [Oracle JDK](https://www.oracle.com/java/technologies/downloads/) - Official Oracle distribution
+    - [OpenJDK](https://adoptium.net/) - Open source alternative (Eclipse Temurin recommended)
+    
+    Download the installer for your operating system (JRE 17 or higher).
+  </Step>
+  
+  <Step title="Run the Installer">
+    Execute the downloaded installer and follow the on-screen instructions:
+    
+    **Windows**: Double-click the `.exe` file and follow the setup wizard
+    
+    **macOS**: Open the `.dmg` file and follow installation prompts
+    
+    **Linux**: Use your package manager or extract the archive
+    
+    ```bash Ubuntu/Debian
+    sudo apt update
+    sudo apt install openjdk-17-jre
+    ```
+    
+    ```bash Fedora/RHEL
+    sudo dnf install java-17-openjdk
+    ```
+    
+    ```bash Arch Linux
+    sudo pacman -S jre17-openjdk
+    ```
+  </Step>
+  
+  <Step title="Verify Installation">
+    Open a terminal or command prompt and verify Java is installed correctly:
+    
+    ```bash
+    java -version
+    ```
+    
+    You should see output similar to:
+    
+    ```
+    openjdk version "17.0.9" 2023-10-17
+    OpenJDK Runtime Environment (build 17.0.9+9)
+    OpenJDK 64-Bit Server VM (build 17.0.9+9, mixed mode, sharing)
+    ```
+    
+    <Info>
+    The exact version numbers may differ, but ensure the major version is **17 or higher**.
+    </Info>
+  </Step>
+</Steps>
+
+## Installing Natura
+
+Once Java is installed, you can download and set up Natura:
+
+<Steps>
+  <Step title="Download Natura.jar">
+    Download the latest `Natura.jar` executable from your distribution source:
+    
+    - Project repository releases page
+    - Company internal distribution server
+    - Official Natura website
+    
+    <Warning>
+    Ensure you download the JAR file from a trusted source. The official executable is named exactly `Natura.jar` (version 1.1.0 per `pom.xml:11`).
+    </Warning>
+  </Step>
+  
+  <Step title="Choose Installation Location">
+    Place `Natura.jar` in a convenient location on your system:
+    
+    **Recommended locations:**
+    
+    ```bash Windows
+    C:\Program Files\Natura\Natura.jar
+    ```
+    
+    ```bash macOS
+    /Applications/Natura/Natura.jar
+    ```
+    
+    ```bash Linux
+    /opt/natura/Natura.jar
+    # or
+    ~/Applications/Natura.jar
+    ```
+    
+    <Note>
+    You can place the JAR file anywhere you have read permissions. The location doesn't affect functionality.
+    </Note>
+  </Step>
+  
+  <Step title="Verify File Integrity (Optional)">
+    If a checksum was provided with your download, verify the file integrity:
+    
+    ```bash MD5 Checksum
+    md5sum Natura.jar
+    ```
+    
+    ```bash SHA256 Checksum
+    sha256sum Natura.jar
+    ```
+    
+    Compare the output with the provided checksum to ensure the file wasn't corrupted during download.
+  </Step>
+</Steps>
+
+## Running Natura
+
+With Java installed and Natura.jar downloaded, you can launch the application:
+
+<CodeGroup>
+```bash Windows (Command Prompt)
+cd C:\path\to\natura
+java -jar Natura.jar
+```
+
+```bash macOS/Linux (Terminal)
+cd /path/to/natura
+java -jar Natura.jar
+```
+
+```bash Direct Path (Any OS)
+java -jar "/full/path/to/Natura.jar"
+```
+</CodeGroup>
+
+<Info>
+The Natura GUI window should appear within a few seconds. The main class `com.Interfaces.natura` (see `pom.xml:56`) will launch the Java Swing interface.
+</Info>
+
+## Creating a Desktop Shortcut (Optional)
+
+For easier access, you can create a desktop shortcut or launcher:
+
+<Tabs>
+  <Tab title="Windows">
+    1. Right-click on your desktop and select **New > Shortcut**
+    2. In the location field, enter:
+       ```
+       "C:\Program Files\Java\jdk-17\bin\javaw.exe" -jar "C:\path\to\Natura.jar"
+       ```
+    3. Name the shortcut "Natura" and click **Finish**
+    4. (Optional) Right-click the shortcut, select **Properties**, and choose an icon
+  </Tab>
+  
+  <Tab title="macOS">
+    Create an executable script:
+    
+    1. Open TextEdit and create a new file with:
+       ```bash
+       #!/bin/bash
+       java -jar "/Applications/Natura/Natura.jar"
+       ```
+    2. Save as `Natura.command` in your Applications folder
+    3. Open Terminal and make it executable:
+       ```bash
+       chmod +x /Applications/Natura.command
+       ```
+    4. Double-click `Natura.command` to launch
+  </Tab>
+  
+  <Tab title="Linux">
+    Create a `.desktop` file:
+    
+    1. Create `~/.local/share/applications/natura.desktop`:
+       ```ini
+       [Desktop Entry]
+       Name=Natura
+       Comment=Inventory Management Simulator
+       Exec=java -jar /opt/natura/Natura.jar
+       Icon=applications-science
+       Terminal=false
+       Type=Application
+       Categories=Office;Science;
+       ```
+    2. Make it executable:
+       ```bash
+       chmod +x ~/.local/share/applications/natura.desktop
+       ```
+    3. Natura should now appear in your application menu
+  </Tab>
+</Tabs>
+
+## Troubleshooting
+
+### Application Won't Start
+
+<AccordionGroup>
+  <Accordion title="Error: 'java' is not recognized">
+    Java is not in your system PATH. Either:
+    
+    - Add Java to your PATH environment variable
+    - Use the full path to the java executable:
+      ```bash
+      "C:\Program Files\Java\jdk-17\bin\java.exe" -jar Natura.jar
+      ```
+  </Accordion>
+  
+  <Accordion title="Error: UnsupportedClassVersionError">
+    The JAR was compiled with Java 17 but you're running an older version. Update your Java installation:
+    
+    ```bash
+    java -version  # Check your current version
+    ```
+    
+    Download and install Java 17 or higher.
+  </Accordion>
+  
+  <Accordion title="Error: Unable to access jarfile">
+    The file path is incorrect or the file doesn't exist. Verify:
+    
+    1. The file name is exactly `Natura.jar` (case-sensitive on Linux/macOS)
+    2. You're in the correct directory or using the full path
+    3. You have read permissions for the file
+    
+    ```bash
+    ls -l Natura.jar  # Check file exists and permissions
+    ```
+  </Accordion>
+  
+  <Accordion title="GUI doesn't appear or looks broken">
+    This may be a display or graphics driver issue:
+    
+    1. Ensure your system has a graphical environment (not SSH/terminal-only)
+    2. Try forcing software rendering:
+       ```bash
+       java -Dsun.java2d.opengl=false -jar Natura.jar
+       ```
+    3. Update your graphics drivers
+  </Accordion>
+</AccordionGroup>
+
+### Performance Issues
+
+<Warning>
+If Natura runs slowly or becomes unresponsive:
+
+- Ensure you have at least 512 MB of available RAM
+- Close other memory-intensive applications
+- Try allocating more memory to Java:
+  ```bash
+  java -Xmx512m -jar Natura.jar
+  ```
+</Warning>
+
+## Next Steps
+
+Now that Natura is installed, you're ready to run your first simulation!
+
+<Card title="Quick Start Guide" icon="rocket" href="/quickstart">
+  Learn how to configure initial parameters and run your first inventory simulation
+</Card>

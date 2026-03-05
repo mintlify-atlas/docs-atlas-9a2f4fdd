@@ -1,0 +1,74 @@
+{
+  "projectType": "general",
+  "projectName": "Natura",
+  "projectDescription": "Java-based inventory management simulator using (s,S,t) policy for demand forecasting and stock control optimization",
+  "theme": "linden",
+  "primaryColor": "#2D5016",
+  "lightColor": "#4A7C2C",
+  "darkColor": "#1A3209",
+  "navigation": {
+    "groups": [
+      {
+        "group": "Get Started",
+        "pages": [
+          "introduction",
+          "installation",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Core Concepts",
+        "pages": [
+          "concepts/inventory-policy",
+          "concepts/simulation-model",
+          "concepts/demand-generation"
+        ]
+      },
+      {
+        "group": "User Guide",
+        "pages": [
+          "guide/using-the-interface",
+          "guide/configuring-parameters",
+          "guide/interpreting-results"
+        ]
+      },
+      {
+        "group": "API Reference",
+        "pages": [
+          "api/inventario",
+          "api/demanda",
+          "api/entrega"
+        ]
+      },
+      {
+        "group": "Resources",
+        "pages": [
+          "resources/examples",
+          "resources/faq",
+          "resources/contributing"
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Monte Carlo demand simulation with configurable ranges",
+    "(s,S,t) inventory policy implementation",
+    "30-day cycle simulation with detailed metrics",
+    "Real-time visualization of inventory levels and orders",
+    "Automatic calculation of safety stock and stockout probability",
+    "Configurable reorder points and order quantities"
+  ],
+  "publicApiSurface": [
+    "com.Natura.Inventario - Core simulation engine",
+    "com.Natura.demanda - Demand generation (10,000 to 50,000 units)",
+    "com.Natura.entrega - Delivery time calculation (1-4 days probabilistic)",
+    "com.Interfaces.natura - Main GUI application",
+    "com.Interfaces.Resultados - Results display with tabular data",
+    "obtenerT_ciclo() - Get average cycle time",
+    "obtenerN() - Get number of orders",
+    "obtenerMqp() - Get average order magnitude",
+    "obtenerI_pro() - Get average inventory",
+    "obtenerIs() - Get safety stock level",
+    "obtenerpro_qui() - Get stockout count"
+  ]
+}
